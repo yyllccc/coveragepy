@@ -243,6 +243,7 @@ More information
     branch
     subprocess
     contexts
+    context_analysis
     api
     howitworks
     plugins

@@ -138,6 +138,10 @@ Dynamic contexts can be explicitly disabled by setting ``dynamic_context`` to
 Context reporting
 -----------------
 
+For a complete walkthrough of dynamic context analysis — including
+configuration examples, programmatic querying, HTML report generation, and
+pytest integration — see :ref:`context_analysis`.
+
 The ``coverage report`` and ``coverage html`` commands both accept
 ``--contexts`` option, a comma-separated list of regular expressions.  The
 report will be limited to the contexts that match one of those patterns.
