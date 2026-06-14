@@ -119,7 +119,10 @@ The ``[run] dynamic_context`` setting has only one option now.  Set it to
 
 Each test function you run will be considered a separate dynamic context, and
 coverage data will be segregated for each.  A test function is any function
-whose name starts with "test".
+whose name starts with "test", or the ``runTest`` method used by
+:mod:`unittest`.  The context is recorded as the test's fully-qualified name,
+joining the module, any class, and the function with dots, for example
+``tests.test_math.test_addition`` or ``tests.test_math.TestMath.test_addition``.
 
 If you have both a static context and a dynamic context, they are joined with a
 pipe symbol to be recorded as a single string.
@@ -132,6 +135,58 @@ empty context.
 
 Dynamic contexts can be explicitly disabled by setting ``dynamic_context`` to
 ``none``.
+
+.. _context_pytest:
+
+Tracking tests with pytest
+--------------------------
+
+To record which test ran each line, enable the ``test_function`` dynamic
+context and run your test suite under coverage.py the way you normally would:
+
+.. code::
+
+    $ coverage run -m pytest
+    $ coverage html --show-contexts
+
+Each test is recorded as a separate context, so the HTML report can then show
+you which tests executed each line.  A complete configuration looks like this:
+
+.. tabs::
+
+    .. code-tab:: toml
+        :caption: pyproject.toml
+
+        [tool.coverage.run]
+        source = ["mypackage"]
+        dynamic_context = "test_function"
+
+        [tool.coverage.html]
+        show_contexts = true
+
+    .. code-tab:: ini
+        :caption: .coveragerc
+
+        [run]
+        source = mypackage
+        dynamic_context = test_function
+
+        [html]
+        show_contexts = true
+
+If you use the `pytest-cov`_ plugin, you can set the dynamic context with its
+``--cov-context`` option instead of the ``dynamic_context`` setting:
+
+.. code::
+
+    $ pytest --cov=mypackage --cov-context=test
+
+Note that pytest-cov names each context with pytest's node id, such as
+``tests/test_math.py::test_addition``, while ``dynamic_context = test_function``
+records the dotted qualified name, ``tests.test_math.test_addition``.  Keep this
+difference in mind when writing the context patterns described in
+:ref:`context_reporting`.
+
 
 .. _context_reporting:
 
@@ -146,6 +201,62 @@ The ``coverage html`` command also has ``--show-contexts``.  If set, the HTML
 report will include an annotation on each covered line indicating the number of
 contexts that executed the line.  Clicking the annotation displays a list of
 the contexts.
+
+These options have configuration-file equivalents.  Set ``show_contexts`` in the
+``[html]`` section to ``true`` to always include the per-line context
+annotations in HTML reports; ``show_contexts`` in the ``[json]`` section does the
+same for JSON reports.  Set ``contexts`` in the ``[report]`` section to a list of
+regular expressions to limit any report to the matching contexts.
+
+Context patterns are matched with :func:`re.search <python:re.search>`, so they
+match anywhere in the context name unless you anchor them.  For example, to
+build an HTML report showing only the lines covered by one test:
+
+.. code::
+
+    $ coverage html --show-contexts --contexts=test_addition
+
+
+.. _context_analysis:
+
+Analyzing context data
+----------------------
+
+.. highlight:: python
+
+For custom analysis, read the data file with the :class:`.CoverageData` API.
+:meth:`.CoverageData.measured_contexts` returns the set of every context that
+was recorded::
+
+    import coverage
+
+    data = coverage.CoverageData()
+    data.read()
+
+    for context in sorted(data.measured_contexts()):
+        print(context)
+
+To see what one test covered, narrow queries to one or more contexts.  Use
+:meth:`.CoverageData.set_query_contexts` to match context names with regular
+expressions (using :func:`re.search <python:re.search>`), or
+:meth:`.CoverageData.set_query_context` for a single exact match.  The next
+:meth:`.CoverageData.lines` (or :meth:`.CoverageData.arcs`) call then returns
+only the data for those contexts::
+
+    data.set_query_contexts([r"test_addition$"])
+    for filename in data.measured_files():
+        print(filename, data.lines(filename))
+
+    data.set_query_contexts(None)   # remove the filter
+
+To go the other way and find which tests ran each line, clear the filter and
+use :meth:`.CoverageData.contexts_by_lineno`, which maps each line number to the
+list of contexts that executed it::
+
+    data.set_query_contexts(None)
+    line_contexts = data.contexts_by_lineno("mypackage/math.py")
+    for lineno, contexts in sorted(line_contexts.items()):
+        print(lineno, contexts)
 
 
 Raw data

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import cogapp; print\\(''cog'', cogapp.__version__\\)\")",
+      "Bash(grep -rn \"import coverage\\\\|cov = coverage\\\\|\\\\.\\\\. code::\\\\|highlight:: python\" --include=*.rst)"
+    ]
+  }
+}
